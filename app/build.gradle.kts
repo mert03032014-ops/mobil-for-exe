@@ -6,16 +6,37 @@ plugins {
 }
 
 android {
-    namespace = "io.github.mobilforexe"
+    // Winlator's sources live in third_party/winlator-app and reference com.winlator.R,
+    // so the resource namespace is theirs while the installed app id stays ours.
+    namespace = "com.winlator"
+    ndkVersion = "24.0.8215888"
     compileSdk = 35
     defaultConfig {
         applicationId = "io.github.mobilforexe"
         minSdk = 26
-        targetSdk = 35
+        // Must stay 28: from API 29 Android forbids executing binaries from app storage,
+        // which is how Box64 and Wine run. This means sideload/APK distribution, not Play Store.
+        targetSdk = 28
+        ndk { abiFilters += "arm64-v8a" }
         versionCode = 1
         versionName = "0.1"
     }
     buildFeatures { compose = true }
+
+    val upstream = rootProject.file("third_party/winlator-app/app/src/main")
+    sourceSets["main"].apply {
+        java.srcDir(File(upstream, "java"))
+        res.srcDir(File(upstream, "res"))
+        assets.srcDir(File(upstream, "assets"))
+        jniLibs.srcDir(File(upstream, "jniLibs"))
+    }
+    externalNativeBuild {
+        cmake {
+            version = "3.22.1"
+            path = File(upstream, "cpp/CMakeLists.txt")
+        }
+    }
+    lint { checkReleaseBuilds = false; abortOnError = false }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -32,6 +53,15 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // Winlator engine dependencies (same versions as upstream).
+    implementation("androidx.appcompat:appcompat:1.4.0")
+    implementation("androidx.preference:preference:1.2.1")
+    implementation("com.google.android.material:material:1.4.0")
+    implementation("com.github.luben:zstd-jni:1.5.2-3@aar")
+    implementation("org.tukaani:xz:1.12")
+    implementation("org.apache.commons:commons-compress:1.28.0")
+    implementation("androidx.lifecycle:lifecycle-process:2.5.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation(bom)

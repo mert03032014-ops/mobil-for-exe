@@ -26,6 +26,7 @@ private val GreenText = Color(0xFF3FB950)
 private val Blue = Color(0xFF388BFD)
 private val Amber = Color(0xFFD29922)
 private val Line = Color(0xFF30363D)
+private val Red = Color(0xFFF85149)
 
 val AppColors = darkColorScheme(background = Bg, surface = Bg, primary = Blue)
 
@@ -59,7 +60,7 @@ private fun ExeCard(entry: ExeEntry, onClick: () -> Unit) {
         is PeInfo.Invalid -> i.reason
     }
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardBg)
-        .clickable(enabled = entry.info is PeInfo.Valid, onClick = onClick).padding(12.dp),
+        .clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(Blue), contentAlignment = Alignment.Center) {
             Text("EXE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -69,62 +70,43 @@ private fun ExeCard(entry: ExeEntry, onClick: () -> Unit) {
             Text(entry.name, color = Color.White, fontWeight = FontWeight.Medium)
             Text(detail, color = Muted, fontSize = 12.sp)
         }
-        val c = when (compat) { Compatibility.GOOD -> GreenText; Compatibility.MEDIUM -> Amber; Compatibility.POOR -> Color(0xFFDA3633) }
+        val c = when (compat) { Compatibility.GOOD -> GreenText; Compatibility.MEDIUM -> Amber; Compatibility.POOR -> Red }
         Text(compat.label, color = c, fontSize = 12.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp))
             .background(c.copy(alpha = 0.18f)).padding(horizontal = 8.dp, vertical = 3.dp))
     }
 }
 
 @Composable
-fun PrepareScreen(name: String, steps: List<PrepStep>, onCancel: () -> Unit) {
+fun PrepareScreen(name: String, update: PrepUpdate?, onCancel: () -> Unit) {
+    val steps = update?.steps ?: PREP_TITLES.map { PrepStep(it, PrepStep.State.WAITING) }
+    val failed = update as? PrepUpdate.Failed
     val done = steps.count { it.state == PrepStep.State.DONE }
     Column(Modifier.fillMaxSize().background(Bg).padding(20.dp)) {
-        Text("Hazırlanıyor…", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(if (failed != null) "Hazırlanamadı" else "Hazırlanıyor…", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
         Text("$name · birkaç dakika sürebilir", color = Muted, fontSize = 14.sp)
         Spacer(Modifier.height(18.dp))
         LinearProgressIndicator(
-            progress = { if (steps.isEmpty()) 0f else done / steps.size.toFloat() },
+            progress = { done / steps.size.toFloat() },
             modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
-            color = Blue, trackColor = Line)
+            color = if (failed != null) Red else Blue, trackColor = Line)
         Spacer(Modifier.height(14.dp))
         steps.forEach { s ->
-            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val c = when (s.state) { PrepStep.State.DONE -> Green; PrepStep.State.RUNNING -> Amber; PrepStep.State.WAITING -> Line }
-                Box(Modifier.size(18.dp).clip(CircleShape).background(c))
+            Row(Modifier.padding(vertical = 7.dp), verticalAlignment = Alignment.Top) {
+                val c = when (s.state) {
+                    PrepStep.State.DONE -> Green; PrepStep.State.RUNNING -> Amber
+                    PrepStep.State.WAITING -> Line; PrepStep.State.FAILED -> Red
+                }
+                Box(Modifier.padding(top = 2.dp).size(18.dp).clip(CircleShape).background(c))
                 Spacer(Modifier.width(12.dp))
-                Text(s.title, color = if (s.state == PrepStep.State.WAITING) Muted else Color.White)
+                Column {
+                    Text(s.title, color = if (s.state == PrepStep.State.WAITING) Muted else Color.White)
+                    s.detail?.let { Text(it, color = if (s.state == PrepStep.State.FAILED) Red else Muted, fontSize = 12.sp) }
+                }
             }
         }
         Spacer(Modifier.weight(1f))
         OutlinedButton(onCancel, Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(14.dp)) {
-            Text("İptal", color = Color.White)
+            Text(if (failed != null) "Geri" else "İptal", color = Color.White)
         }
-    }
-}
-
-@Composable
-fun RunScreen(name: String, onExit: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Bg).padding(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(name, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onExit) { Text("Kapat", color = Muted) }
-        }
-        // Placeholder for the Wine display surface (X server output will be drawn here).
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(10.dp)).background(Color.White)) {
-            Column {
-                Text(name, color = Color.White, modifier = Modifier.fillMaxWidth().background(Color(0xFF0B5CAD)).padding(8.dp))
-                Text("Program burada canlı çalışacak.\nDokunarak fareyi kullan.", color = Color(0xFF111111), modifier = Modifier.padding(10.dp))
-            }
-        }
-        Text("Dokunmatik fare · Sanal klavye · Kontrol ayarı", color = Muted, fontSize = 13.sp,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf("⬅➡", "Klavye", "Sol tık", "Sağ tık").forEach {
-                Box(Modifier.size(64.dp).clip(CircleShape).background(Line).clickable { }, contentAlignment = Alignment.Center) {
-                    Text(it, color = Color.White, fontSize = 12.sp)
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
     }
 }

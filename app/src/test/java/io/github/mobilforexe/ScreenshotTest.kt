@@ -35,11 +35,15 @@ class ScreenshotTest {
     @Test fun library() = shot("1-kutuphane") { LibraryScreen(entries, {}, {}) }
 
     @Test fun prepare() = shot("2-hazirlaniyor") {
-        PrepareScreen("OyunDeneme.exe", listOf(
-            PrepStep("Dosya analiz edildi (64 bit)", PrepStep.State.DONE), PrepStep("Wine ortamı kuruluyor", PrepStep.State.DONE),
-            PrepStep("DirectX / VC++ ekleniyor", PrepStep.State.RUNNING), PrepStep("Telefon ayarı uygulanıyor", PrepStep.State.WAITING),
-            PrepStep("Test açılışı", PrepStep.State.WAITING)), {})
+        val t = StepTracker(PREP_TITLES)
+        t.done(0, "64 bit · pencereli"); t.start(1, "%42 · ilk seferde birkaç dakika sürer")
+        PrepareScreen("Notepad++.exe", t.progress(), {})
     }
 
-    @Test fun run() = shot("3-calistir") { RunScreen("OyunDeneme.exe") {} }
+    @Test fun prepareFailed() = shot("3-hata") {
+        val t = StepTracker(PREP_TITLES)
+        val msg = "ARM64 programlar bu motorda çalışmıyor (yalnızca x86 / x64)."
+        t.fail(0, msg)
+        PrepareScreen("OyunDeneme.exe", PrepUpdate.Failed(t.snapshot(), msg), {})
+    }
 }
