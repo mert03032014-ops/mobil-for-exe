@@ -1,7 +1,0 @@
-/home/user/mobil-for-exe/third_party/winlator-app/app/src/main/cpp/libadrenotools/include/adrenotools/bcenabler.h
-/home/user/mobil-for-exe/third_party/winlator-app/app/src/main/cpp/libadrenotools/include/adrenotools/driver.h
-/home/user/mobil-for-exe/third_party/winlator-app/app/src/main/cpp/libadrenotools/include/adrenotools/priv.h
-/home/user/mobil-for-exe/third_party/winlator-app/app/src/main/cpp/libadrenotools/src/hook/hook_impl.h
-/home/user/mobil-for-exe/third_party/winlator-app/app/src/main/cpp/libadrenotools/src/hook/hook_impl_params.h
-/home/user/mobil-for-exe/third_party/winlator-app/app/src/main/cpp/libadrenotools/lib/linkernsbypass/android_linker_ns.h
-/home/user/mobil-for-exe/third_party/winlator-app/app/src/main/cpp/libadrenotools/lib/linkernsbypass/elf_soname_patcher.h
